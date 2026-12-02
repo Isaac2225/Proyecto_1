@@ -164,7 +164,6 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Barra superior -->
         <Border Grid.Row="0" Background="#1A1D21" BorderBrush="{StaticResource BorderColor}" BorderThickness="0,0,0,1" Padding="24,12">
             <DockPanel LastChildFill="False">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
@@ -180,7 +179,6 @@
             </DockPanel>
         </Border>
 
-        <!-- Panel de búsqueda compacto -->
         <Border Grid.Row="1" Margin="24,20,24,12" Padding="24,18" Background="{StaticResource PanelBackground}"
                 CornerRadius="10" BorderBrush="{StaticResource BorderColor}" BorderThickness="1">
             <Grid MaxWidth="960">
@@ -191,7 +189,6 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Origen -->
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="Origen" FontWeight="SemiBold" Margin="0,0,0,6"/>
                     <TextBox x:Name="txtOrigen" TextChanged="txtOrigen_TextChanged" Margin="0,0,0,10"/>
@@ -202,14 +199,12 @@
                                  Width="{Binding ActualWidth, ElementName=txtOrigen}"/>
                     </Popup>
                     <TextBlock Text="Hora de salida" Foreground="{StaticResource MutedText}" FontSize="11" Margin="0,0,0,4"/>
-                    <ComboBox x:Name="cboHoraSalida"/>
+                    <TextBox x:Name="txtHoraSalida"/>
                 </StackPanel>
 
-                <!-- Separador visual -->
                 <TextBlock Grid.Column="1" Text="→" FontSize="20" Foreground="{StaticResource MutedText}"
                            VerticalAlignment="Center" Margin="20,0"/>
 
-                <!-- Destino -->
                 <StackPanel Grid.Column="2">
                     <TextBlock Text="Destino" FontWeight="SemiBold" Margin="0,0,0,6"/>
                     <TextBox x:Name="txtDestino" TextChanged="txtDestino_TextChanged" Margin="0,0,0,10"/>
@@ -220,16 +215,14 @@
                                  Width="{Binding ActualWidth, ElementName=txtDestino}"/>
                     </Popup>
                     <TextBlock Text="Hora de llegada" Foreground="{StaticResource MutedText}" FontSize="11" Margin="0,0,0,4"/>
-                    <ComboBox x:Name="cboLlegada"/>
+                    <TextBox x:Name="txtHoraLlegada"/>
                 </StackPanel>
 
-                <!-- Botón Buscar -->
                 <Button Grid.Column="3" Content="Buscar" Click="Button_Click"
                         VerticalAlignment="Bottom" Height="34" Margin="24,0,0,0" Padding="28,0"/>
             </Grid>
         </Border>
 
-        <!-- Tabla de resultados -->
         <DataGrid x:Name="dgTrayecto" Grid.Row="2" Margin="24,8,24,24" AutoGenerateColumns="False" Visibility="Visible">
             <DataGrid.Columns>
                 <DataGridTemplateColumn Width="54">
@@ -249,15 +242,32 @@
                 <DataGridTemplateColumn Header="Medio de transporte" Width="*">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" Text="{Binding Medio.Icono}" ToolTip="{Binding Medio.Nombre}"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                           VerticalAlignment="Center" Text="{Binding Medio.Icono}" ToolTip="{Binding Medio.Nombre}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EsTransporteMultiple}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="+" Foreground="{StaticResource MutedText}" FontWeight="Bold"
+                                               VerticalAlignment="Center" Margin="6,0"/>
+                                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                               VerticalAlignment="Center" Text="{Binding Medio2.Icono}" ToolTip="{Binding Medio2.Nombre}"/>
+                                </StackPanel>
+                            </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
 
-        <!-- Panel de detalle -->
         <Border x:Name="panelDetalle" Grid.Row="2" Margin="24,8,24,24" Padding="24"
                 Background="{StaticResource PanelBackground}" CornerRadius="10"
                 BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Visibility="Collapsed">

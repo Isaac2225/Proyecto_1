@@ -205,61 +205,150 @@ namespace DAO
                     oc.BindByName = true;
                 }
 
-                // JOINs y filtros de hora: solo se añaden si el usuario los ha indicado
-                string joinsHores = "";
-                string filtresHores = "";
+                string filtreHoraDirecto = "";
+                string filtreHoraTransbordo = "";
 
                 if (horaSalida.HasValue)
                 {
-                    joinsHores += @"
-                    JOIN parada po ON po.trajecte_id = t.id
-                                  AND po.estacio_id = t.estacio_origen_id";
-                    filtresHores += @"
-                    AND TO_CHAR(po.hora_sortida, 'HH24:MI') >= :HORA_SORTIDA";
+                    filtreHoraDirecto += " AND TO_CHAR(NVL(po.hora_sortida, po.hora_arribada), 'HH24:MI') >= :HORA_SORTIDA";
+                    filtreHoraTransbordo += " AND TO_CHAR(NVL(p1_orig.hora_sortida, p1_orig.hora_arribada), 'HH24:MI') >= :HORA_SORTIDA";
                 }
 
                 if (horaLlegada.HasValue)
                 {
-                    joinsHores += @"
-                    JOIN parada pd ON pd.trajecte_id = t.id
-                                  AND pd.estacio_id = t.estacio_desti_id";
-                    filtresHores += @"
-                    AND TO_CHAR(pd.hora_arribada, 'HH24:MI') <= :HORA_ARRIBADA";
+                    filtreHoraDirecto += " AND TO_CHAR(NVL(pd.hora_arribada, pd.hora_sortida), 'HH24:MI') <= :HORA_ARRIBADA";
+                    filtreHoraTransbordo += " AND TO_CHAR(NVL(p2_dest.hora_arribada, p2_dest.hora_sortida), 'HH24:MI') <= :HORA_ARRIBADA";
                 }
 
                 if (horaSalida.HasValue && horaLlegada.HasValue)
                 {
-                    filtresHores += @"
-                    AND pd.hora_arribada > po.hora_sortida";
+                    filtreHoraDirecto += " AND TO_CHAR(NVL(pd.hora_arribada, pd.hora_sortida), 'HH24:MI') > TO_CHAR(NVL(po.hora_sortida, po.hora_arribada), 'HH24:MI')";
+                    filtreHoraTransbordo += " AND TO_CHAR(NVL(p2_dest.hora_arribada, p2_dest.hora_sortida), 'HH24:MI') > TO_CHAR(NVL(p1_orig.hora_sortida, p1_orig.hora_arribada), 'HH24:MI')";
                 }
 
-                consulta.CommandText = $@"
-                    SELECT
-                    t.*,
-                    eo.nom_es       AS nom_origen,
-                    ed.nom_es       AS nom_desti,
-                    u.email         AS u_email,
-                    u.nom           AS u_nom,
-                    u.password      AS u_password,
-                    u.tipus         AS u_tipus,
-                    u.data_registre AS u_dataregistre,
-                    m.nom           AS m_nom
-                    FROM trajecte t
-                    JOIN estacio eo ON eo.id_es = t.estacio_origen_id
-                    JOIN estacio ed ON ed.id_es = t.estacio_desti_id
-                    LEFT JOIN usuari u ON u.id = t.usuari_id
-                    LEFT JOIN mitja_transport m ON m.id = t.mitja_id
-                    {joinsHores}
-                    WHERE UPPER(eo.nom_es) LIKE UPPER(:ORIGEN)
-                    AND UPPER(ed.nom_es) LIKE UPPER(:DESTI) and validat = 1
-                    {filtresHores}
-                    ORDER BY t.id";
+                string sqlFallbackSinParadas = "";
+                if (!horaSalida.HasValue && !horaLlegada.HasValue)
+                {
+                    sqlFallbackSinParadas = @"
+            UNION
+            SELECT
+                0 AS tipus_ruta,
+                t.id AS t1_id,
+                t.nom AS t1_nom,
+                t.datacreacio AS datacreacio,
+                t.mitja_id AS m1_id,
+                m1.nom AS m1_nom,
+                eo.id_es AS orig_id,
+                eo.nom_es AS orig_nom,
+                NULL AS trans_nom,
+                ed.id_es AS dest_id,
+                ed.nom_es AS dest_nom,
+                NULL AS h1_sortida,
+                NULL AS h1_arribada_trans,
+                NULL AS t2_id,
+                NULL AS t2_nom,
+                NULL AS m2_id,
+                NULL AS m2_nom,
+                NULL AS h2_sortida_trans,
+                NULL AS h2_arribada
+            FROM trajecte t
+            JOIN estacio eo ON eo.id_es = t.estacio_origen_id
+            JOIN estacio ed ON ed.id_es = t.estacio_desti_id
+            LEFT JOIN mitja_transport m1 ON m1.id = t.mitja_id
+            WHERE t.validat = 1
+              AND UPPER(eo.nom_es) LIKE UPPER(:ORIGEN)
+              AND UPPER(ed.nom_es) LIKE UPPER(:DESTI)";
+                }
+
+                string sqlTransbordos = "";
+                if (!string.IsNullOrWhiteSpace(origen) || !string.IsNullOrWhiteSpace(destino))
+                {
+                    sqlTransbordos = $@"
+            UNION ALL
+            SELECT
+                1 AS tipus_ruta,
+                t1.id AS t1_id,
+                t1.nom AS t1_nom,
+                t1.datacreacio AS datacreacio,
+                t1.mitja_id AS m1_id,
+                m1.nom AS m1_nom,
+                eo.id_es AS orig_id,
+                eo.nom_es AS orig_nom,
+                et.nom_es AS trans_nom,
+                ed.id_es AS dest_id,
+                ed.nom_es AS dest_nom,
+                TO_CHAR(NVL(p1_orig.hora_sortida, p1_orig.hora_arribada), 'HH24:MI') AS h1_sortida,
+                TO_CHAR(NVL(p1_trans.hora_arribada, p1_trans.hora_sortida), 'HH24:MI') AS h1_arribada_trans,
+                t2.id AS t2_id,
+                t2.nom AS t2_nom,
+                t2.mitja_id AS m2_id,
+                m2.nom AS m2_nom,
+                TO_CHAR(NVL(p2_trans.hora_sortida, p2_trans.hora_arribada), 'HH24:MI') AS h2_sortida_trans,
+                TO_CHAR(NVL(p2_dest.hora_arribada, p2_dest.hora_sortida), 'HH24:MI') AS h2_arribada
+            FROM trajecte t1
+            JOIN parada p1_orig ON p1_orig.trajecte_id = t1.id
+            JOIN parada p1_trans ON p1_trans.trajecte_id = t1.id AND p1_orig.ordre < p1_trans.ordre
+            JOIN estacio eo ON eo.id_es = p1_orig.estacio_id
+            JOIN estacio et ON et.id_es = p1_trans.estacio_id
+            JOIN parada p2_trans ON p2_trans.estacio_id = et.id_es
+            JOIN trajecte t2 ON t2.id = p2_trans.trajecte_id AND t2.id <> t1.id
+            JOIN parada p2_dest ON p2_dest.trajecte_id = t2.id AND p2_trans.ordre < p2_dest.ordre
+            JOIN estacio ed ON ed.id_es = p2_dest.estacio_id
+            LEFT JOIN mitja_transport m1 ON m1.id = t1.mitja_id
+            LEFT JOIN mitja_transport m2 ON m2.id = t2.mitja_id
+            WHERE t1.validat = 1
+              AND t2.validat = 1
+              AND UPPER(eo.nom_es) LIKE UPPER(:ORIGEN)
+              AND UPPER(ed.nom_es) LIKE UPPER(:DESTI)
+              AND NVL(p1_trans.hora_arribada, p1_trans.hora_sortida) IS NOT NULL
+              AND NVL(p2_trans.hora_sortida, p2_trans.hora_arribada) IS NOT NULL
+              AND TO_CHAR(NVL(p2_trans.hora_sortida, p2_trans.hora_arribada), 'HH24:MI') >= TO_CHAR(NVL(p1_trans.hora_arribada, p1_trans.hora_sortida), 'HH24:MI')
+              {filtreHoraTransbordo}";
+                }
+
+                var sql = new StringBuilder($@"
+            SELECT * FROM (
+                SELECT
+                    0 AS tipus_ruta,
+                    t.id AS t1_id,
+                    t.nom AS t1_nom,
+                    t.datacreacio AS datacreacio,
+                    t.mitja_id AS m1_id,
+                    m1.nom AS m1_nom,
+                    eo.id_es AS orig_id,
+                    eo.nom_es AS orig_nom,
+                    NULL AS trans_nom,
+                    ed.id_es AS dest_id,
+                    ed.nom_es AS dest_nom,
+                    TO_CHAR(NVL(po.hora_sortida, po.hora_arribada), 'HH24:MI') AS h1_sortida,
+                    NULL AS h1_arribada_trans,
+                    NULL AS t2_id,
+                    NULL AS t2_nom,
+                    NULL AS m2_id,
+                    NULL AS m2_nom,
+                    NULL AS h2_sortida_trans,
+                    TO_CHAR(NVL(pd.hora_arribada, pd.hora_sortida), 'HH24:MI') AS h2_arribada
+                FROM trajecte t
+                JOIN parada po ON po.trajecte_id = t.id
+                JOIN parada pd ON pd.trajecte_id = t.id AND po.ordre < pd.ordre
+                JOIN estacio eo ON eo.id_es = po.estacio_id
+                JOIN estacio ed ON ed.id_es = pd.estacio_id
+                LEFT JOIN mitja_transport m1 ON m1.id = t.mitja_id
+                WHERE t.validat = 1
+                  AND UPPER(eo.nom_es) LIKE UPPER(:ORIGEN)
+                  AND UPPER(ed.nom_es) LIKE UPPER(:DESTI)
+                  {filtreHoraDirecto}
+                {sqlFallbackSinParadas}
+                {sqlTransbordos}
+            )
+            ORDER BY tipus_ruta ASC, t1_id ASC");
 
                 if (rows_per_page > 0)
                 {
-                    consulta.CommandText += $" offset {offset} rows fetch next {rows_per_page} rows only";
+                    sql.Append($" offset {offset} rows fetch next {rows_per_page} rows only");
                 }
 
+                consulta.CommandText = sql.ToString();
                 consulta.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
 
                 Utils.CrearParametre(consulta, "%" + origen + "%", "ORIGEN", System.Data.DbType.String);
@@ -278,7 +367,67 @@ namespace DAO
                 {
                     while (reader.Read())
                     {
-                        resultat.Add(LeerTrayecto(reader));
+                        bool esTransbordo = Convert.ToInt32(reader["tipus_ruta"]) == 1;
+                        int t1Id = Convert.ToInt32(reader["t1_id"]);
+                        string t1Nom = reader["t1_nom"].ToString();
+                        DateTime dataCreacio = Convert.ToDateTime(reader["datacreacio"]);
+
+                        int m1Id = reader.IsDBNull(reader.GetOrdinal("m1_id")) ? 0 : Convert.ToInt32(reader["m1_id"]);
+                        string m1Nom = reader.IsDBNull(reader.GetOrdinal("m1_nom")) ? "No especificado" : reader["m1_nom"].ToString();
+
+                        string origNom = reader["orig_nom"].ToString();
+                        string destNom = reader["dest_nom"].ToString();
+                        string h1Sortida = reader.IsDBNull(reader.GetOrdinal("h1_sortida")) ? "--:--" : reader["h1_sortida"].ToString();
+                        string h2Arribada = reader.IsDBNull(reader.GetOrdinal("h2_arribada")) ? "--:--" : reader["h2_arribada"].ToString();
+
+                        Trayecto trayecto;
+
+                        if (!esTransbordo)
+                        {
+                            var medio = new MedioTransporte(m1Nom) { Id = m1Id };
+                            trayecto = new Trayecto(t1Nom, dataCreacio, medio)
+                            {
+                                Id = t1Id,
+                                Validado = true,
+                                TieneTransbordo = false,
+                                EsTransporteMultiple = false,
+                                Origen = new Estacion(Convert.ToInt32(reader["orig_id"]), origNom, 0, 0, null),
+                                Destino = new Estacion(Convert.ToInt32(reader["dest_id"]), destNom, 0, 0, null),
+                                DetalleTramos = $"Trayecto directo: {origNom} ({h1Sortida}) -> {destNom} ({h2Arribada}) [{m1Nom}]"
+                            };
+                        }
+                        else
+                        {
+                            string t2Nom = reader["t2_nom"].ToString();
+                            int m2Id = reader.IsDBNull(reader.GetOrdinal("m2_id")) ? 0 : Convert.ToInt32(reader["m2_id"]);
+                            string m2Nom = reader.IsDBNull(reader.GetOrdinal("m2_nom")) ? "No especificado" : reader["m2_nom"].ToString();
+                            string transNom = reader["trans_nom"].ToString();
+                            string h1ArribadaTrans = reader["h1_arribada_trans"].ToString();
+                            string h2SortidaTrans = reader["h2_sortida_trans"].ToString();
+
+                            bool esMultiple = m1Id != m2Id;
+
+                            var medio1 = new MedioTransporte(m1Nom) { Id = m1Id };
+                            var medio2 = new MedioTransporte(m2Nom) { Id = m2Id };
+
+                            trayecto = new Trayecto($"{t1Nom} + {t2Nom} (Transbordo en {transNom})", dataCreacio, medio1)
+                            {
+                                Id = t1Id,
+                                Validado = true,
+                                TieneTransbordo = true,
+                                EsTransporteMultiple = esMultiple,
+                                EstacionTransbordo = transNom,
+                                Medio2 = medio2,
+                                Origen = new Estacion(Convert.ToInt32(reader["orig_id"]), origNom, 0, 0, null),
+                                Destino = new Estacion(Convert.ToInt32(reader["dest_id"]), destNom, 0, 0, null),
+                                DetalleTramos =
+                                    $"Tramo 1 ({t1Nom}): {origNom} ({h1Sortida}) -> {transNom} ({h1ArribadaTrans}) [{m1Nom}]\n" +
+                                    $"Transbordo en: {transNom}\n" +
+                                    $"Tramo 2 ({t2Nom}): {transNom} ({h2SortidaTrans}) -> {destNom} ({h2Arribada}) [{m2Nom}]"
+                            };
+                        }
+
+                        resultat.Add(trayecto);
                     }
                 }
             }

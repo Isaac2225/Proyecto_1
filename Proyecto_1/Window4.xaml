@@ -241,7 +241,7 @@
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Content="Visible" Style="{StaticResource SuccessButton}" Click="Button_Click_Validar" Margin="10"/>
-                        <Button Content=" No Visible" Style="{StaticResource SuccessButton}" Click="Button_Click_DesValidar" Margin="10"/>
+                        <Button Content=" No Visible" Style="{StaticResource SuccessButton}" Margin="10" Click="Button_Click_No_Validar"/>
                     </StackPanel>
                 </Grid>
             </Border>

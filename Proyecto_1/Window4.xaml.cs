@@ -155,7 +155,6 @@ namespace Proyecto_1
                     {
                         transaction.Commit();
                         dtgTrayectos.Items.Refresh();
-                        MessageBox.Show($"Trayecto {trayectoSeleccionado.Nombre} validado correctamente.");
                     }
                     else
                     {
@@ -168,6 +167,46 @@ namespace Proyecto_1
             {
                 trayectoSeleccionado.Validado = false;
                 MessageBox.Show("Error al validar: " + ex.Message);
+            }
+        }
+
+        private void Button_Click_No_Validar(object sender, RoutedEventArgs e)
+        {
+            if (dtgTrayectos.SelectedItem is not Trayecto trayectoSeleccionado)
+            {
+                MessageBox.Show("Selecciona un trayecto primero.");
+                return;
+            }
+
+            if (!trayectoSeleccionado.Validado)
+            {
+                MessageBox.Show("Este trayecto ya está no validado.");
+                return;
+            }
+
+            try
+            {
+                trayectoSeleccionado.Validado = false;
+                DAOTrayecto daoTrayecto = new DAOTrayecto(_context);
+
+                using (var transaction = _context.Database.BeginTransaction())
+                {
+                    if (daoTrayecto.UpdateTrayecto(trayectoSeleccionado))
+                    {
+                        transaction.Commit();
+                        dtgTrayectos.Items.Refresh();
+                    }
+                    else
+                    {
+                        trayectoSeleccionado.Validado = true;
+                        MessageBox.Show("No se pudo no validar el trayecto.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                trayectoSeleccionado.Validado = true;
+                MessageBox.Show("Error al no validar: " + ex.Message);
             }
         }
     }

@@ -38,8 +38,7 @@ namespace Proyecto_1
 
         private void Button_Click_Eliminar_Trayectos(object sender, RoutedEventArgs e)
         {
-            Trayecto selectedTrayecto = (sender as FrameworkElement)?.DataContext as Trayecto
-                ?? dtgTrayectos.SelectedItem as Trayecto;
+            Trayecto selectedTrayecto = (sender as FrameworkElement)?.DataContext as Trayecto ?? dtgTrayectos.SelectedItem as Trayecto;
 
             if (selectedTrayecto != null)
             {
@@ -202,7 +201,6 @@ namespace Proyecto_1
                             {
                                 transaccio.Commit();
                                 dtgTrayectos.ItemsSource = trayectoDAO.GetTrayectos();
-                                MessageBox.Show("Trayecto actualizado correctamente.");
                             }
                         }
                         else
@@ -325,7 +323,6 @@ namespace Proyecto_1
                     {
                         transaccio.Commit();
                         dtgParadas.ItemsSource = paradaDAO.GetParadas();
-                        MessageBox.Show("Parada insertada correctamente.");
                     }
                     else
                     {

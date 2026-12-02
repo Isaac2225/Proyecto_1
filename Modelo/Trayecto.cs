@@ -13,6 +13,11 @@ namespace Modelo
         private MedioTransporte medio;
         private Estacion origen;
         private Estacion destino;
+        private bool tienetransbordo;
+        private bool esTransporteMultiple;
+        public string estacionTransbordo;
+        public string detalleTramos;
+        private MedioTransporte medio2;
 
         public Trayecto(string nombre, DateTime fechaCreacion, MedioTransporte medio)
         {
@@ -30,5 +35,10 @@ namespace Modelo
         public MedioTransporte Medio { get => medio; set => medio = value; }
         public Estacion Origen { get => origen; set => origen = value; }
         public Estacion Destino { get => destino; set => destino = value; }
+        public bool TieneTransbordo { get; set; }
+        public bool EsTransporteMultiple { get; set; }
+        public string EstacionTransbordo { get; set; }
+        public string DetalleTramos { get; set; }
+        public MedioTransporte Medio2 { get => medio2; set => medio2 = value; }
     }
 }

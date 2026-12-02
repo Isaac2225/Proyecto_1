@@ -15,16 +15,11 @@ using System.Windows.Shapes;
 
 namespace Proyecto_1
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
     public partial class MainWindow : Window
     {
         public MainWindow()
         {
             InitializeComponent();
-            CargarHoras();
-
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -34,16 +29,14 @@ namespace Proyecto_1
 
         private readonly MyDBContext _context = new MyDBContext();
 
-
-
         private void Button_Click(object sender, RoutedEventArgs e)
         {
             DAOTrayecto DAOTrayecto = new DAOTrayecto(_context);
             dgTrayecto.ItemsSource = DAOTrayecto.GetTrayectosValidados(
                 txtOrigen.Text,
                 txtDestino.Text,
-                horaSalida: TimeSpan.TryParse(cboHoraSalida.SelectedItem?.ToString(), out var hs) ? hs : (TimeSpan?)null,
-                horaLlegada: TimeSpan.TryParse(cboLlegada.SelectedItem?.ToString(), out var hl) ? hl : (TimeSpan?)null);
+                horaSalida: TimeSpan.TryParse(txtHoraSalida.Text, out var hs) ? hs : (TimeSpan?)null,
+                horaLlegada: TimeSpan.TryParse(txtHoraLlegada.Text, out var hl) ? hl : (TimeSpan?)null);
         }
 
         private bool ignorarCambio = false;
@@ -81,21 +74,17 @@ namespace Proyecto_1
 
         private void lstSugerencias_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            // Verificamos que se haya seleccionado un elemento válido
             if (lstSugerencias.SelectedItem is Estacion estacionSeleccionada)
             {
-                ignorarCambio = true; // Apagamos temporalmente el evento TextChanged para no hacer una búsqueda inútil
+                ignorarCambio = true;
 
-                // Autocompletamos el TextBox con el nombre de la estación
                 txtOrigen.Text = estacionSeleccionada.Nombre;
 
-                // Movemos el cursor al final de la palabra que se acaba de autocompletar
                 txtOrigen.CaretIndex = txtOrigen.Text.Length;
 
-                // Ocultamos la lista de sugerencias
                 popupSugerencias.IsOpen = false;
 
-                ignorarCambio = false; // Volvemos a encender el evento TextChanged
+                ignorarCambio = false;
             }
         }
 
@@ -108,12 +97,18 @@ namespace Proyecto_1
                 sb.AppendLine($"ID Trayecto: {t.Id}");
                 sb.AppendLine($"Nombre: {t.Nombre}");
                 sb.AppendLine($"Fecha de creación: {t.FechaCreacion:dd/MM/yyyy HH:mm}");
-                sb.AppendLine($"Validado: {(t.Validado ? "Sí" : "No")}");
+                sb.AppendLine($"Transbordo: {(t.TieneTransbordo ? $"Sí (en {t.EstacionTransbordo})" : "No (Directo)")}");
+                sb.AppendLine($"Transporte múltiple: {(t.EsTransporteMultiple ? "Sí" : "No")}");
                 sb.AppendLine("----------------------------------------");
-
                 sb.AppendLine($"Medio de transporte: {t.Medio?.Nombre ?? "No especificado"}");
                 sb.AppendLine($"Origen: {t.Origen?.Nombre ?? "No especificado"}");
                 sb.AppendLine($"Destino: {t.Destino?.Nombre ?? "No especificado"}");
+
+                if (!string.IsNullOrWhiteSpace(t.DetalleTramos))
+                {
+                    sb.AppendLine("----------------------------------------");
+                    sb.AppendLine(t.DetalleTramos);
+                }
 
                 tbDetalleTrayecto.Text = sb.ToString();
 
@@ -177,27 +172,11 @@ namespace Proyecto_1
             }
         }
 
-        private void CargarHoras()
-        {
-            var horas = new List<string>();
-
-            for (int h = 0; h < 24; h++)
-            {
-                for (int m = 0; m < 60; m += 15)
-                {
-                    horas.Add($"{h:00}:{m:00}");
-                }
-            }
-
-            cboHoraSalida.ItemsSource = horas;
-            cboLlegada.ItemsSource = horas;
-        }
-
         private void Button_Click_Log(object sender, RoutedEventArgs e)
         {
             Window3 login = new Window3(this);
             login.ShowDialog();
-            
+
         }
 
         private void Button_Click_Sign(object sender, RoutedEventArgs e)
