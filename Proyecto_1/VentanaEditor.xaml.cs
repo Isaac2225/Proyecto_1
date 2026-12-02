@@ -89,16 +89,9 @@ namespace Proyecto_1
 
         private void LlenarCboMedios()
         {
-            cboMedioTransporte.Items.Add("Autobús");
-            cboMedioTransporte.Items.Add("Tren");
-            cboMedioTransporte.Items.Add("Metro");
-            cboMedioTransporte.Items.Add("Tramvia");
-            cboMedioTransporte.Items.Add("Bicicleta");
-            cboMedioTransporte.Items.Add("Coche compartido");
-            cboMedioTransporte.Items.Add("Furgoneta");
-            cboMedioTransporte.Items.Add("Taxi");
-            cboMedioTransporte.Items.Add("Barco");
-            cboMedioTransporte.Items.Add("Patinete Eléctrico");
+            cboMedioTransporte.Items.Add("Terrestre");
+            cboMedioTransporte.Items.Add("Aéreo");
+            cboMedioTransporte.Items.Add("Marítimo");
         }
 
         private void Button_Click_Insertar(object sender, RoutedEventArgs e)

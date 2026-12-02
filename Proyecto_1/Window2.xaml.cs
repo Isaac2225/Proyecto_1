@@ -58,7 +58,7 @@ namespace Proyecto_1
                         this.Close();
                         tx.Commit();
                     }
-                    else
+                    
                     {
                         tx.Rollback();
                     }
