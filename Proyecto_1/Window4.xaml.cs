@@ -2,6 +2,7 @@
 using Modelo;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,13 +15,10 @@ using System.Windows.Shapes;
 
 namespace Proyecto_1
 {
-    /// <summary>
-    /// Lógica de interacción para Window4.xaml
-    /// </summary>
     public partial class Window4 : Window
     {
-
         private readonly MyDBContext _context;
+
         public Window4()
         {
             InitializeComponent();
@@ -34,7 +32,19 @@ namespace Proyecto_1
             DAOTrayecto trayectoDAO = new DAOTrayecto(_context);
 
             dtgTrayectos.ItemsSource = trayectoDAO.GetTrayectos();
-            dtgUsuarios.ItemsSource = usuarioDAO.GetUsuarios();
+
+            ObservableCollection<Usuario> todosUsuarios = usuarioDAO.GetUsuarios();
+            ObservableCollection<Usuario> usuariosTipoE = new ObservableCollection<Usuario>();
+
+            foreach (Usuario u in todosUsuarios)
+            {
+                if (u.Tipo == 'E')
+                {
+                    usuariosTipoE.Add(u);
+                }
+            }
+
+            dtgUsuarios.ItemsSource = usuariosTipoE;
         }
 
         private void Button_Click_Bloquear(object sender, RoutedEventArgs e)
@@ -77,6 +87,7 @@ namespace Proyecto_1
                 MessageBox.Show("Error al bloquear: " + ex.Message);
             }
         }
+
         private void Button_Click_CambiarUsuario(object sender, RoutedEventArgs e)
         {
             Window3 login = new Window3(this);
@@ -138,7 +149,7 @@ namespace Proyecto_1
                 return;
             }
 
-            if(trayectoSeleccionado.Validado)
+            if (trayectoSeleccionado.Validado)
             {
                 MessageBox.Show("Este trayecto ya está validado.");
                 return;
